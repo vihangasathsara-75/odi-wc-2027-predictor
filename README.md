@@ -8,7 +8,7 @@ I'm a 2nd-year BSc (Hons) AI & Data Science student at RGU/IIT. I only use real 
 
 ## Status
 
-Stage 1 (data and EDA) is done. Next is Stage 2, the Elo baseline.
+Stage 1 (data and EDA) and Stage 2 (Elo baseline) are done. Next is Stage 3, the match win probability model.
 
 ## Plan
 
@@ -18,8 +18,8 @@ Stage 1 (data and EDA) is done. Next is Stage 2, the Elo baseline.
 - [x] EDA notebook: matches per year, 1st innings scores, chasing vs batting first, team win % in Southern Africa
 
 **Stage 2 - Baseline model (Elo)**
-- [ ] Build a simple ODI Elo rating
-- [ ] Check it on the 2019 and 2023 World Cups with Brier score and log loss
+- [x] Build a simple ODI Elo rating
+- [x] Check it on the 2019 and 2023 World Cups with Brier score and log loss
 
 **Stage 3 - Match win probability model**
 - [ ] Make team and venue features (recent form, results in Southern Africa, home advantage)
@@ -49,13 +49,36 @@ Smaller things I did:
 - Grounds that changed name are grouped by the Cricsheet `venue_id`. For Afghanistan matches I matched the Statsguru ground to the same Cricsheet `venue_id` where I could.
 - Missing cities are filled from other matches at the same ground, or from the end of the venue name.
 
+Stage 2 choices I made:
+
+- **Home advantage:** a team playing in its own country gets a bonus added to its rating when working out the win chance. England also counts Wales (Cardiff) as home, and every West Indies ground counts as home for West Indies. A host playing at a World Cup is treated as home too.
+- **K:** picked by trying different values on 2016-2018 matches only. 2015 is a warm-up so the ratings settle. World Cup matches use a bigger K.
+- **Start ratings:** the 10 Full Members in 2015 start at 1500. Afghanistan and Ireland only became Full Members in 2017, so they start at 1250 like the other Associates.
+
+After tuning, K is 30, the World Cup K is 60 and the home bonus is 70. The World Cup K didn't change the 2016-2018 scores much, because the only World Cup before 2019 is in 2015.
+
+## Baseline results
+
+Elo checked on the World Cups, which were not used for tuning:
+
+| matches | n | Brier score | log loss | accuracy |
+| --- | --- | --- | --- | --- |
+| 2019 World Cup | 44 | 0.186 | 0.572 | 74.4% |
+| 2023 World Cup | 48 | 0.182 | 0.549 | 70.8% |
+| both | 92 | 0.184 | 0.560 | 72.5% |
+| 50/50 guess | | 0.250 | 0.693 | 50% |
+
+The 2019 World Cup had 48 matches, but 4 were washed out, so 44 are in the data. The 2019 final was a tie. It counts as 0.5 in the Brier score and is left out of log loss and accuracy.
+
 ## Files
 
 - `src/download_data.py` - downloads the Cricsheet men's ODI zip to data/raw/
 - `src/parse_odis.py` - reads the zip and saves data/processed/odi_matches.csv
 - `src/get_afg_odis.py` - gets Afghanistan ODI results from Statsguru and saves data/processed/afg_odis.csv
 - `src/clean_data.py` - joins and cleans the matches, saves odi_2015_2026.csv and odi_clean.csv
+- `src/elo.py` - runs Elo through the matches, saves odi_with_elo.csv and elo_ratings_2026.csv
 - `notebooks/01_eda.ipynb` - EDA charts
+- `notebooks/02_elo_baseline.ipynb` - Elo tuning, World Cup scores and Elo charts
 
 To rebuild the data:
 
@@ -64,6 +87,7 @@ python src/download_data.py
 python src/parse_odis.py
 python src/get_afg_odis.py
 python src/clean_data.py
+python src/elo.py
 ```
 
 ## Data sources
