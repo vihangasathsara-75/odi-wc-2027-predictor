@@ -8,7 +8,7 @@ I'm a 2nd-year BSc (Hons) AI & Data Science student at RGU/IIT. I only use real 
 
 ## Status
 
-Stage 1 (data and EDA) and Stage 2 (Elo baseline) are done. Next is Stage 3, the match win probability model.
+Stage 1 (data and EDA), Stage 2 (Elo baseline) and Stage 3 (match win probability model) are done. Next is Stage 4, the 2027 World Cup simulator.
 
 ## Plan
 
@@ -22,9 +22,9 @@ Stage 1 (data and EDA) and Stage 2 (Elo baseline) are done. Next is Stage 3, the
 - [x] Check it on the 2019 and 2023 World Cups with Brier score and log loss
 
 **Stage 3 - Match win probability model**
-- [ ] Make team and venue features (recent form, results in Southern Africa, home advantage)
-- [ ] Train logistic regression and a tree boosting model, splitting train and test by date
-- [ ] See if they beat Elo
+- [x] Make team and venue features (recent form, head to head, results in Southern Africa, run rate, home advantage)
+- [x] Train logistic regression, random forest and gradient boosting, splitting train and test by date
+- [x] See if they beat Elo
 
 **Stage 4 - 2027 World Cup simulator**
 - [ ] Set up the 2027 format (14 teams, two groups of 6, Super 7, semi-finals, final)
@@ -57,6 +57,15 @@ Stage 2 choices I made:
 
 After tuning, K is 30, the World Cup K is 60 and the home bonus is 70. The World Cup K didn't change the 2016-2018 scores much, because the only World Cup before 2019 is in 2015.
 
+Stage 3 choices I made:
+
+- **Features:** Elo difference, home advantage, win rate in the last 10 ODIs, head to head, win rate in South Africa, Zimbabwe and Namibia, and net run rate in the last 10 matches with scores. All of them only use earlier matches. Win rates use a small prior so teams with few games stay near 0.5.
+- **Afghanistan run rate:** the Statsguru rows have no scores, so Afghanistan has no run rate and I set it to 0.
+- **Models:** logistic regression (with scaling), random forest and gradient boosting. I also tried logistic regression with only Elo and home advantage.
+- **Settings:** picked using matches before the 2019 World Cup only.
+- **Test:** same as Stage 2, train on matches before each World Cup and predict the 2019 and 2023 World Cups.
+- **Swapping teams:** team1 and team2 are just the order in the data, so I train on each match twice, once with the teams swapped, and average the predictions. Then swapping the teams gives 1 - p.
+
 ## Baseline results
 
 Elo checked on the World Cups, which were not used for tuning:
@@ -70,6 +79,20 @@ Elo checked on the World Cups, which were not used for tuning:
 
 The 2019 World Cup had 48 matches, but 4 were washed out, so 44 are in the data. The 2019 final was a tie. It counts as 0.5 in the Brier score and is left out of log loss and accuracy.
 
+## Model comparison
+
+Both World Cups, 92 matches:
+
+| model | 2019 Brier | 2019 log loss | 2019 accuracy | 2023 Brier | 2023 log loss | 2023 accuracy | both Brier | both log loss | both accuracy |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Elo | 0.186 | 0.572 | 74.4% | 0.182 | 0.549 | 70.8% | 0.184 | 0.560 | 72.5% |
+| Logistic regression (Elo + home) | 0.186 | 0.572 | 74.4% | 0.182 | 0.548 | 70.8% | 0.184 | 0.559 | 72.5% |
+| Logistic regression (all features) | 0.190 | 0.576 | 74.4% | 0.180 | 0.543 | 77.1% | 0.185 | 0.559 | 75.8% |
+| Random forest | 0.194 | 0.586 | 76.7% | 0.185 | 0.557 | 77.1% | 0.189 | 0.571 | 76.9% |
+| Gradient boosting | 0.184 | 0.563 | 74.4% | 0.184 | 0.552 | 77.1% | 0.184 | 0.557 | 75.8% |
+
+None of the models clearly beats Elo. Gradient boosting has the same Brier score and a slightly lower log loss, but with only 92 matches that difference could be chance. Elo difference is still the feature that matters most.
+
 ## Files
 
 - `src/download_data.py` - downloads the Cricsheet men's ODI zip to data/raw/
@@ -77,8 +100,11 @@ The 2019 World Cup had 48 matches, but 4 were washed out, so 44 are in the data.
 - `src/get_afg_odis.py` - gets Afghanistan ODI results from Statsguru and saves data/processed/afg_odis.csv
 - `src/clean_data.py` - joins and cleans the matches, saves odi_2015_2026.csv and odi_clean.csv
 - `src/elo.py` - runs Elo through the matches, saves odi_with_elo.csv and elo_ratings_2026.csv
+- `src/features.py` - makes the pre-match features, saves odi_features.csv and team_features_2026.csv
+- `src/train_model.py` - trains and checks the models on the World Cups, saves model_comparison.csv, model_settings_check.csv, wc_model_preds.csv and match_models.joblib
 - `notebooks/01_eda.ipynb` - EDA charts
 - `notebooks/02_elo_baseline.ipynb` - Elo tuning, World Cup scores and Elo charts
+- `notebooks/03_match_model.ipynb` - features, model comparison and charts
 
 To rebuild the data:
 
@@ -88,6 +114,8 @@ python src/parse_odis.py
 python src/get_afg_odis.py
 python src/clean_data.py
 python src/elo.py
+python src/features.py
+python src/train_model.py
 ```
 
 ## Data sources
