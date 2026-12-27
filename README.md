@@ -8,7 +8,7 @@ I'm a 2nd-year BSc (Hons) AI & Data Science student at RGU/IIT. I only use real 
 
 ## Status
 
-Stage 1 (data and EDA), Stage 2 (Elo baseline) and Stage 3 (match win probability model) are done. Next is Stage 4, the 2027 World Cup simulator.
+Stage 1 (data and EDA), Stage 2 (Elo baseline), Stage 3 (match win probability model) and Stage 4 (2027 World Cup simulator) are done. Next is Stage 5, the Streamlit dashboard.
 
 ## Plan
 
@@ -27,8 +27,8 @@ Stage 1 (data and EDA), Stage 2 (Elo baseline) and Stage 3 (match win probabilit
 - [x] See if they beat Elo
 
 **Stage 4 - 2027 World Cup simulator**
-- [ ] Set up the 2027 format (14 teams, two groups of 6, Super 7, semi-finals, final)
-- [ ] Simulate the tournament 10,000+ times and get each team's chances
+- [x] Set up the 2027 format (14 teams, two groups of 6, Super 7, semi-finals, final)
+- [x] Simulate the tournament 10,000+ times and get each team's chances
 
 **Stage 5 - Dashboard (Streamlit)**
 - [ ] Pick two teams and a venue and see the win chance
@@ -93,6 +93,57 @@ Both World Cups, 92 matches:
 
 None of the models clearly beats Elo. Gradient boosting has the same Brier score and a slightly lower log loss, but with only 92 matches that difference could be chance. Elo difference is still the feature that matters most.
 
+## Stage 4 simulation
+
+I use Elo for the simulator, because none of the Stage 3 models clearly beat it.
+
+Stage 4 choices I made:
+
+- **Qualifier and Super Series:** both are simulated with Elo in every run, because the Qualifier is in Feb-Mar 2027 and hasn't been played yet.
+- **Rating updates:** ratings change after every simulated match, so a team on a winning run gets stronger during that run. The Qualifier uses K 30, and the Super Series and World Cup use K 60. Every run starts again from the end-of-2026 ratings.
+- **Home advantage:** South Africa, Zimbabwe and Namibia get +70 only when they play in their own country. All other matches are neutral.
+- **Runs:** 50,000 simulations with seed 2027.
+
+Some parts of the format aren't published yet, so I made these assumptions:
+
+- The Qualifier groups haven't been drawn, so I shuffle the 10 teams into two groups of five in every run. One group plays in Windhoek and the other in South Africa, and I pick which one at random. The Qualifier semi-final and final venues aren't known, so those are neutral.
+- Sporting News says the Qualifier winner goes into Group A (Qualifier A) and the Super Series winner into Group B (Qualifier B). I didn't find this on an ICC page.
+- I don't simulate runs, so teams level on wins are ordered at random instead of by net run rate. The same goes for the two fourth-placed teams.
+- The ICC gave seven teams fixed Super 7 slots for the fixtures. If more than one seeded team goes out, the ICC doesn't say exactly which slot each new team takes, so I use a simple rule: the best fourth-placed team takes AB4 if it has no slot, and other teams take a free slot from their own group first.
+- Washouts and ties are ignored, so every simulated match has a winner.
+- ODIs between now and the Qualifier are not included.
+
+50,000 simulations:
+
+| team | group stage % | Super 7 % | semi-final % | final % | winner % |
+| --- | --- | --- | --- | --- | --- |
+| India | 100 | 89.6 | 69.9 | 42.2 | 24.0 |
+| South Africa | 100 | 89.2 | 69.3 | 41.2 | 23.3 |
+| New Zealand | 100 | 78.7 | 50.4 | 25.1 | 12.1 |
+| Australia | 100 | 74.4 | 44.1 | 21.2 | 10.1 |
+| Pakistan | 100 | 72.1 | 41.2 | 18.8 | 8.8 |
+| Afghanistan | 100 | 68.9 | 37.5 | 16.8 | 7.4 |
+| England | 100 | 66.9 | 34.7 | 15.5 | 6.9 |
+| Sri Lanka | 100 | 58.7 | 27.3 | 11.1 | 4.6 |
+| West Indies | 53.0 | 21.7 | 8.1 | 2.9 | 1.2 |
+| Bangladesh | 100 | 29.8 | 8.1 | 2.6 | 0.9 |
+| Scotland | 30.4 | 8.7 | 2.4 | 0.8 | 0.3 |
+| USA | 24.5 | 6.1 | 1.5 | 0.4 | 0.1 |
+| Nepal | 19.8 | 4.5 | 1.1 | 0.4 | 0.1 |
+| Zimbabwe | 100 | 16.8 | 2.0 | 0.4 | 0.1 |
+| Netherlands | 19.9 | 4.6 | 1.0 | 0.3 | 0.1 |
+| Namibia | 23.5 | 4.9 | 0.9 | 0.3 | 0.1 |
+| Ireland | 13.9 | 2.7 | 0.5 | 0.1 | 0.1 |
+| Jersey | 7.1 | 0.9 | 0.1 | 0.0 | 0.0 |
+| UAE | 5.6 | 0.6 | 0.1 | 0.0 | 0.0 |
+| Oman | 2.3 | 0.2 | 0.0 | 0.0 | 0.0 |
+
+India and South Africa are the favourites. South Africa is close to India even though its Elo is lower, because it plays most of its matches at home. For the Qualifier teams, "group stage %" is the chance of getting through the Qualifier and the Super Series.
+
+The Qualifier teams' chances of finishing in the top 4 of the Qualifier: West Indies 71.9%, Scotland 54.3%, USA 48.2%, Namibia 46.4%, Netherlands 43.4%, Nepal 43.4%, Ireland 35.6%, Jersey 24.0%, UAE 20.5%, Oman 12.3%.
+
+I also ran it with the ratings kept fixed. Then India wins about 29.6% and South Africa about 28.7%, so updating the ratings lowers the favourites' chances. With K 60 one loss costs a lot, and over a long tournament the strong teams get pulled back a bit.
+
 ## Files
 
 - `src/download_data.py` - downloads the Cricsheet men's ODI zip to data/raw/
@@ -104,7 +155,9 @@ None of the models clearly beats Elo. Gradient boosting has the same Brier score
 - `src/train_model.py` - trains and checks the models on the World Cups, saves model_comparison.csv, model_settings_check.csv, wc_model_preds.csv and match_models.joblib
 - `notebooks/01_eda.ipynb` - EDA charts
 - `notebooks/02_elo_baseline.ipynb` - Elo tuning, World Cup scores and Elo charts
+- `src/simulate_wc.py` - simulates the Qualifier, Super Series and World Cup, saves wc2027_sim_results.csv
 - `notebooks/03_match_model.ipynb` - features, model comparison and charts
+- `notebooks/04_wc_simulator.ipynb` - 2027 format, assumptions, simulation results and charts
 
 To rebuild the data:
 
@@ -116,9 +169,19 @@ python src/clean_data.py
 python src/elo.py
 python src/features.py
 python src/train_model.py
+python src/simulate_wc.py
 ```
 
 ## Data sources
 
 - [Cricsheet](https://cricsheet.org/) - men's ODI match and ball-by-ball data (licensed under [ODC-By 1.0](https://opendatacommons.org/licenses/by/1.0/)).
 - [ESPNcricinfo Statsguru - Afghanistan ODI match results](https://stats.espncricinfo.com/ci/engine/records/team/match_results.html?class=2&id=40&type=team) - Afghanistan men's ODI results, used because Cricsheet leaves them out.
+
+## Format sources
+
+- [ICC - Fixture schedule announced for ICC Men's Cricket World Cup 2027](https://www.icc-cricket.com/media-releases/fixture-schedule-announced-for-icc-men-s-cricket-world-cup-2027) - groups, fixtures and venues, Super Series, Super 7 and semi-finals.
+- [ICC - Path to 2027 World Cup: Qualifier format confirmed](https://www.icc-cricket.com/news/path-to-2027-world-cup-qualifier-format-confirmed) - Qualifier format.
+- [ICC - Final four CWC27 Global Qualifier berths decided in Nepal](https://www.icc-cricket.com/tournaments/icc-cricket-world-cup-2027/news/final-four-cwc27-global-qualifier-berths-decided-in-nepal) - the 10 Qualifier teams.
+- [The Namibian - Final spots for Cricket World Cup Qualifier confirmed](https://namibian.com.na/final-spots-for-cricket-world-cup-qualifier-confirmed/) - one Qualifier group in Windhoek and one in South Africa.
+- [Sporting News - Namibia's road to 2027 Cricket World Cup](https://www.cricketnews.com/en/cricket/news/namibias-road-2027-cricket-world-cup-qualification-pathway-fixtures/17cf5318c0c830297ccc86b1) - Qualifier winner to Group A, Super Series winner to Group B.
+
