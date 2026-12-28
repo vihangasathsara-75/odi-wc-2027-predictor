@@ -8,7 +8,7 @@ I'm a 2nd-year BSc (Hons) AI & Data Science student at RGU/IIT. I only use real 
 
 ## Status
 
-Stage 1 (data and EDA), Stage 2 (Elo baseline), Stage 3 (match win probability model) and Stage 4 (2027 World Cup simulator) are done. Next is Stage 5, the Streamlit dashboard.
+All five stages are done: Stage 1 (data and EDA), Stage 2 (Elo baseline), Stage 3 (match win probability model), Stage 4 (2027 World Cup simulator) and Stage 5 (Streamlit dashboard).
 
 ## Plan
 
@@ -31,8 +31,8 @@ Stage 1 (data and EDA), Stage 2 (Elo baseline), Stage 3 (match win probability m
 - [x] Simulate the tournament 10,000+ times and get each team's chances
 
 **Stage 5 - Dashboard (Streamlit)**
-- [ ] Pick two teams and a venue and see the win chance
-- [ ] Show the simulated 2027 tournament chances
+- [x] Pick two teams and a venue and see the win chance
+- [x] Show the simulated 2027 tournament chances
 
 ## Decisions
 
@@ -144,6 +144,26 @@ The Qualifier teams' chances of finishing in the top 4 of the Qualifier: West In
 
 I also ran it with the ratings kept fixed. Then India wins about 29.6% and South Africa about 28.7%, so updating the ratings lowers the favourites' chances. With K 60 one loss costs a lot, and over a long tournament the strong teams get pulled back a bit.
 
+## Stage 5 dashboard
+
+The dashboard is a Streamlit app in `app.py`. It has three tabs: a match predictor, the tournament simulator and a short "How it works" page with the assumptions.
+
+Live app: (link to be added after deploying)
+
+Stage 5 choices I made:
+
+- **Match predictor:** uses the end-of-2026 Elo ratings. A host gets +70 only when the match is in its own country, the same as in the simulator. The venue can be South Africa, Zimbabwe, Namibia or neutral.
+- **Teams:** the match predictor lists the 20 teams that can play in the 2027 World Cup or the Qualifier.
+- **Live simulation:** the app runs `simulate_wc.py` when I press the button, instead of showing saved results. The slider goes from 1,000 to 50,000 simulations, and the default is 10,000 so it loads quickly.
+- **Seed:** there is a seed box, set to 2027 by default, so the same settings give the same results.
+
+To run the app from the project folder:
+
+```
+pip install -r requirements.txt
+streamlit run app.py
+```
+
 ## Files
 
 - `src/download_data.py` - downloads the Cricsheet men's ODI zip to data/raw/
@@ -158,6 +178,8 @@ I also ran it with the ratings kept fixed. Then India wins about 29.6% and South
 - `src/simulate_wc.py` - simulates the Qualifier, Super Series and World Cup, saves wc2027_sim_results.csv
 - `notebooks/03_match_model.ipynb` - features, model comparison and charts
 - `notebooks/04_wc_simulator.ipynb` - 2027 format, assumptions, simulation results and charts
+- `app.py` - Streamlit dashboard with the match predictor and the tournament simulator
+- `requirements.txt` - packages needed to run the dashboard
 
 To rebuild the data:
 
